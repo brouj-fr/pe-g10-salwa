@@ -9,17 +9,19 @@ window.PEMoves = (function(){
     const sk = id => PE.skills.find(s => s.id===id);
     const st = id => PE.visuals[id].steps.map(x => x.cap);
     const S = [];
+    // range: the frames of the clip that really show the movement (the tail where the player just stands again is left out)
     const ZOOM = {ready:1, receive:1, set:1, serve_under:1, serve_over:1, defense:1};
-    const add = (id, clip, title, sub, steps, page, chip) => S.push({id, clip, title, sub, steps, page, chip:chip||title, zoom:!!ZOOM[clip]});
-    add("ready","ready", sk("ready").title, "", st("ready"), sk("ready").page);
-    add("sidestep","sidestep", PE.visuals.rules[2].cap, "", [PE.visuals.rules[2].cap], 31);
-    add("receive","receive", sk("receive").title, "", st("receive"), sk("receive").page);
-    add("set","set", sk("set").title, "", st("set"), sk("set").page);
-    add("serve_under","serve_under", sk("serve_under").title, "", st("serve_under"), sk("serve_under").page);
-    add("serve_over","serve_over", sk("serve_over").title, "", st("serve_over"), sk("serve_over").page);
-    ["spike_front","spike_back_a","spike_back_b"].forEach((c,i)=>add("spike"+(i+1), c, sk("spike").title, `المشهد ${i+1} / 3`, st("spike"), sk("spike").page, "الضربة الهجومية"));
-    ["block_a","block_b"].forEach((c,i)=>add("block"+(i+1), c, sk("block").title, `المشهد ${i+1} / 2`, st("block"), sk("block").page, "حائط الصد"));
-    add("defense","defense", sk("defense").title, "", st("defense"), sk("defense").page);
+    const add = (id, clip, title, sub, steps, page, chip, range) => S.push({id, clip, title, sub, steps, page, chip:chip||title, range:range||[0,29], zoom:!!ZOOM[clip]});
+    add("ready","ready", sk("ready").title, "", st("ready"), sk("ready").page, null, [0,16]);
+    add("sidestep","sidestep", PE.visuals.rules[2].cap, "", [PE.visuals.rules[2].cap], 31, null, [0,29]);
+    add("receive","receive", sk("receive").title, "", st("receive"), sk("receive").page, null, [0,24]);
+    add("set","set", sk("set").title, "", st("set"), sk("set").page, null, [0,24]);
+    add("serve_under","serve_under", sk("serve_under").title, "", st("serve_under"), sk("serve_under").page, null, [0,24]);
+    add("serve_over","serve_over", sk("serve_over").title, "", st("serve_over"), sk("serve_over").page, null, [0,26]);
+    add("spike1","spike_front", "الضربة الهجومية من المنطقة الأمامية", "", st("spike"), sk("spike").page, "الضربة الهجومية — الأمامية", [0,26]);
+    add("spike2","spike_back_a", "الضربة الهجومية من المنطقة الخلفية", "", st("spike"), sk("spike").page, "الضربة الهجومية — الخلفية", [0,26]);
+    add("block1","block_b", sk("block").title, "", st("block"), sk("block").page, null, [0,26]);
+    add("defense","defense", sk("defense").title, "", st("defense").slice(0,3), sk("defense").page, null, [0,26]);
     return S;
   }
 
@@ -89,7 +91,7 @@ window.PEMoves = (function(){
       if(st.frames) return;
       st.frames = new Array(N_FRAMES);
       const order = [0]; for(let f=29; f>0; f-=1) order.push(f===29?29:f); // first, last, then rest
-      const seq = [0,29,15,7,22].concat([...Array(N_FRAMES).keys()]);
+      const R = S[i].range, seq = [R[0],R[1],Math.round((R[0]+R[1])/2)].concat([...Array(R[1]-R[0]+1).keys()].map(k=>R[0]+k));
       const seen = new Set();
       seq.forEach(f => { if(seen.has(f)) return; seen.add(f);
         const im = new Image(); im.decoding = "async";
@@ -121,7 +123,7 @@ window.PEMoves = (function(){
       const v = V[i], s = S[i]; size(v);
       if(!v.w) return;
       const clipP = Math.min(1, Math.max(0, (v.cur-0.05)/0.88));
-      const f = clipP*(N_FRAMES-1), a = Math.floor(f), t = f-a, b = Math.min(N_FRAMES-1, a+1);
+      const R = s.range, f = R[0] + clipP*(R[1]-R[0]), a = Math.floor(f), t = f-a, b = Math.min(R[1], a+1);
       const A = frameAt(i,a), B = frameAt(i,b);
       const ctx = v.cv.getContext("2d"); ctx.clearRect(0,0,v.w,v.h);
       if(!A) return;

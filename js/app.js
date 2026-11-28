@@ -10,7 +10,7 @@
   const MAIN_NAV = [
     {hash:"#book", label:"الكتاب التفاعلي"},
     {hash:"#moves", label:"شرح الحركات"},
-    {hash:"#sim", label:"محاكاة المباراة"},
+    {hash:"#sim", label:"ألعاب المباراة"},
     {hash:"#games", label:"الألعاب"},
     {hash:"#worksheets", label:"أوراق العمل"}
   ];
@@ -28,20 +28,6 @@
   }
 
   function renderNav(active, mode){
-    if(mode === "sim"){
-      const tabs = [
-        {hash:"#sim", label:"مباراة كاملة", id:"full"},
-        {hash:"#sim/serve", label:"تدريب الإرسال", id:"serve"},
-        {hash:"#sim/block", label:"حائط الصد", id:"block"},
-        {hash:"#sim/rotation", label:"مراكز الدوران", id:"rotation"}
-      ];
-      const cur = location.hash || "#sim";
-      nav.innerHTML =
-        `<a class="ico-btn" href="#home" title="الرئيسية">⌂</a>` +
-        `<button class="ico-btn muted" type="button" title="بدون صوت" aria-label="بدون صوت">🔇</button>` +
-        tabs.map(t => `<a href="${t.hash}" class="${(cur===t.hash || (t.hash==="#sim" && (cur==="#sim"||cur==="#sim/full"))) ? "active":""}">${t.label}</a>`).join("");
-      return;
-    }
     nav.innerHTML = MAIN_NAV.map(n =>
       `<a href="${n.hash}" class="${active===n.hash.slice(1) ? "active":""}">${n.label}</a>`
     ).join("") +
@@ -380,6 +366,7 @@
   function route(){
     const {page, rest} = parseHash();
     if(window.PEMoves) PEMoves.stop();
+    if(window.PESim && PESim.stop) PESim.stop();
     if(page==="home" || page===""){ renderHome(); return; }
     if(page==="unit"){ renderUnit(rest[0]); return; }
     if(page==="book"){ renderBook(rest[0]); return; }
@@ -393,10 +380,9 @@
     if(page==="maps"){ renderMaps(); return; }
     if(page==="worksheets"){ renderWorksheets(rest[0]); return; }
     if(page==="sim"){
-      setBrand("محاكاة مباراة الكرة الطائرة", "التربية البدنية — نظام المسارات");
-      renderNav("sim","sim");
-      const mode = rest[0] || "full";
-      if(window.PESim) PESim.mount(app, mode);
+      setBrand("ألعاب الكرة الطائرة", "التربية البدنية — نظام المسارات");
+      renderNav("sim");
+      if(window.PESim) PESim.mount(app, rest[0]);
       return;
     }
     if(page==="games"){
